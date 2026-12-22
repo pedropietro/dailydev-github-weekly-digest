@@ -13,8 +13,14 @@ jobs:
       contents: read
 
     steps:
-      - name: Checkout
+      - name: Checkout digest tool
         uses: actions/checkout@v4
+
+      - name: Checkout target repository (for testing)
+        uses: actions/checkout@v4
+        with:
+          repository: pedropietro/quarkus-ipfs
+          path: target-repo
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
@@ -24,20 +30,16 @@ jobs:
       - name: Install dependencies
         run: npm install
 
-      - name: Generate digest
+      - name: Generate digest from target repo
         env:
           DAILYDEV_TOKEN: ${{ secrets.DAILYDEV_TOKEN }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO_ROOT: ${{ github.workspace }}/target-repo
+          REPO_OWNER: pedropietro
+          REPO_NAME: quarkus-ipfs
         run: |
           node src/index.js | tee digest.md
           echo "### Digest generated" >> $GITHUB_STEP_SUMMARY
           echo '```markdown' >> $GITHUB_STEP_SUMMARY
           cat digest.md >> $GITHUB_STEP_SUMMARY
           echo '```' >> $GITHUB_STEP_SUMMARY
-
-      # TODO: Publish to GitHub Discussions
-      # - name: Publish to Discussion
-      #   if: success()
-      #   uses: some-discussion-action
-      #   with:
-      #     body-path: digest.md
