@@ -2,12 +2,14 @@
 import { extractStack } from './extract-stack.js';
 import { fetchPostsForTags } from './fetch-posts.js';
 import { generateDigest } from './generate-digest.js';
+import { publishDiscussion } from './publish-discussion.js';
 import { readFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import YAML from 'yaml';
+import path from 'node:path';
 
-async function loadConfig(root = process.cwd()) {
-  const configPath = `${root}/.dailydev-digest.yml`;
+async function loadConfig(root) {
+  const configPath = path.join(root, '.dailydev-digest.yml');
   if (!existsSync(configPath)) return {};
   const raw = await readFile(configPath, 'utf8');
   return YAML.parse(raw) || {};
@@ -20,12 +22,15 @@ async function main() {
     process.exit(1);
   }
 
-  const config = await loadConfig();
+  // Allow overriding the repo root (useful for testing against another checkout)
+  const repoRoot = process.env.REPO_ROOT || process.cwd();
+  const config = await loadConfig(repoRoot);
+
   const lookbackDays = config.content?.lookback_days ?? 7;
   const maxPosts = config.content?.max_posts ?? 10;
 
-  console.log('Extracting stack from repository...');
-  const tags = await extractStack();
+  console.log('Extracting stack from', repoRoot);
+  const tags = await extractStack(repoRoot);
   console.log('Detected tags:', tags.join(', ') || '(none)');
 
   if (!tags.length) {
@@ -40,8 +45,29 @@ async function main() {
   const digest = generateDigest(posts);
   console.log('\n' + digest);
 
-  // TODO: Post to GitHub Discussions using GITHUB_TOKEN
-  // For now we just print the markdown
+  // Publish to Discussions if GITHUB_TOKEN and repo info are available
+  const ghToken = process.env.GITHUB_TOKEN;
+  const owner = process.env.GITHUB_REPOSITORY_OWNER || process.env.REPO_OWNER;
+  const repo = process.env.GITHUB_REPOSITORY?.split('/')[1] || process.env.REPO_NAME;
+
+  if (ghToken && owner && repo && posts.length > 0) {
+    try {
+      const now = new Date();
+      const title = `Weekly Stack Digest – ${now.toLocaleDateString('en-GB')}`;
+      const result = await publishDiscussion({
+        owner,
+        repo,
+        title,
+        body: digest,
+        token: ghToken,
+      });
+      console.log('\nPublished Discussion:', result.url);
+    } catch (err) {
+      console.warn('Could not publish Discussion:', err.message);
+    }
+  } else {
+    console.log('\nSkipping Discussion publish (missing GITHUB_TOKEN, owner/repo, or no posts).');
+  }
 }
 
 main().catch(err => {
