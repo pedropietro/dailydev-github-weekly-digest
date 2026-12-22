@@ -4,6 +4,10 @@ Weekly Stack Digest plugin for [daily.dev](https://daily.dev).
 
 Generates a weekly digest of the most relevant daily.dev posts aligned with your repository’s actual tech stack and publishes (or updates) it as a GitHub Discussion.
 
+## Tutorials
+- [English tutorial](TUTORIAL.md) — Installation and usage
+- [Tutorial em português](TUTORIAL.pt-BR.md) — Instalação e utilização
+
 ## Features
 - Detects your stack from dependency manifests (`package.json`, `go.mod`, `Cargo.toml`, `requirements.txt`, etc.)
 - Fetches relevant posts from daily.dev for the past week
@@ -14,6 +18,7 @@ Generates a weekly digest of the most relevant daily.dev posts aligned with your
 ## Repository structure
 - `SKILL.md` — English agent skill (ready for the daily.dev marketplace)
 - `SKILL.pt-BR.md` — Portuguese version of the agent skill
+- `TUTORIAL.md` / `TUTORIAL.pt-BR.md` — Installation and usage guides
 - `.dailydev-digest.yml.example` — Example configuration file
 - `.github/workflows/weekly-digest.yml` — GitHub Action skeleton for scheduled runs
 - `src/` — Node.js implementation
@@ -23,7 +28,7 @@ Generates a weekly digest of the most relevant daily.dev posts aligned with your
   - `src/generate-digest.js` — Builds the markdown digest
 - `LICENSE` — MIT License
 
-## Usage (Node.js)
+## Quick start
 
 ```bash
 npm install
@@ -31,10 +36,7 @@ export DAILYDEV_TOKEN=your_token_here
 npm run digest
 ```
 
-The script prints the generated digest to stdout. Posting to GitHub Discussions is planned.
-
-## Usage (Agent)
-Use the `SKILL.md` with your coding agent (Claude Code, Codex, Cursor, etc.).
+See the full tutorials linked above for detailed instructions.
 
 ## Status
 Early stage. The agent skill is ready for submission to the daily.dev plugin marketplace. The Node.js scripts provide a working foundation (API endpoints may need adjustment against the latest daily.dev Public API).
