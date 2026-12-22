@@ -16,11 +16,29 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Generate and publish digest
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Generate digest
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           DAILYDEV_TOKEN: ${{ secrets.DAILYDEV_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          echo "TODO: Implement digest generation"
-          echo "This workflow will call the agent or a script that follows SKILL.md"
-          # Future: npx or node script that reads manifests, calls daily.dev API, and posts Discussion
+          node src/index.js | tee digest.md
+          echo "### Digest generated" >> $GITHUB_STEP_SUMMARY
+          echo '```markdown' >> $GITHUB_STEP_SUMMARY
+          cat digest.md >> $GITHUB_STEP_SUMMARY
+          echo '```' >> $GITHUB_STEP_SUMMARY
+
+      # TODO: Publish to GitHub Discussions
+      # - name: Publish to Discussion
+      #   if: success()
+      #   uses: some-discussion-action
+      #   with:
+      #     body-path: digest.md
