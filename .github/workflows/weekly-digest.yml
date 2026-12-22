@@ -37,6 +37,7 @@ jobs:
           REPO_ROOT: ${{ github.workspace }}/target-repo
           REPO_OWNER: pedropietro
           REPO_NAME: quarkus-ipfs
+          DEBUG: '1'
         run: |
           node src/index.js | tee digest.md
           echo "### Digest generated" >> $GITHUB_STEP_SUMMARY
