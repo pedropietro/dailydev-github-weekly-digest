@@ -7,6 +7,7 @@
  * Docs: https://api.daily.dev/public/v1/docs/json
  */
 const BASE = 'https://api.daily.dev/public/v1';
+const DEBUG = process.env.DEBUG === '1' || process.env.DEBUG === 'true';
 
 async function apiGet(path, params, token) {
   const url = new URL(BASE + path);
@@ -16,6 +17,8 @@ async function apiGet(path, params, token) {
     }
   }
 
+  if (DEBUG) console.log('[DEBUG] Requesting:', url.toString());
+
   const res = await fetch(url, {
     headers: {
       Authorization: `Bearer ${token}`,
@@ -23,12 +26,21 @@ async function apiGet(path, params, token) {
     },
   });
 
+  const text = await res.text();
+  if (DEBUG) {
+    console.log(`[DEBUG] Status: ${res.status} ${res.statusText}`);
+    console.log(`[DEBUG] Body (first 500 chars): ${text.slice(0, 500)}`);
+  }
+
   if (!res.ok) {
-    const text = await res.text().catch(() => '');
     throw new Error(`${res.status} ${res.statusText} ${text.slice(0, 200)}`);
   }
 
-  return res.json();
+  try {
+    return JSON.parse(text);
+  } catch (e) {
+    throw new Error(`Invalid JSON: ${text.slice(0, 200)}`);
+  }
 }
 
 function normalizePost(post, fallbackTag) {
@@ -50,6 +62,8 @@ export async function fetchPostsForTags(tags, { lookbackDays = 7, maxPosts = 10,
   const time = lookbackDays <= 1 ? 'day' : lookbackDays <= 7 ? 'week' : lookbackDays <= 30 ? 'month' : 'year';
   const results = [];
 
+  if (DEBUG) console.log('[DEBUG] Tags:', tags, 'time:', time);
+
   // Primary: keyword search per tag
   for (const tag of tags) {
     try {
@@ -59,7 +73,9 @@ export async function fetchPostsForTags(tags, { lookbackDays = 7, maxPosts = 10,
         limit: 20,
       }, token);
 
-      const posts = data.posts || data.items || data.results || [];
+      const posts = data.posts || data.items || data.results || data.data || [];
+      if (DEBUG) console.log(`[DEBUG] Search "${tag}" returned ${posts.length} posts. Keys:`, Object.keys(data));
+
       for (const post of posts) {
         results.push(normalizePost(post, tag));
       }
@@ -70,18 +86,21 @@ export async function fetchPostsForTags(tags, { lookbackDays = 7, maxPosts = 10,
 
   // Fallback: tag feed if search returned little
   if (results.length < 3) {
+    if (DEBUG) console.log('[DEBUG] Few results, trying tag feeds...');
     for (const tag of tags) {
       try {
         const data = await apiGet(`/feeds/tag/${encodeURIComponent(tag)}`, {
           limit: 15,
         }, token);
 
-        const posts = data.posts || data.items || [];
+        const posts = data.posts || data.items || data.results || [];
+        if (DEBUG) console.log(`[DEBUG] Tag feed "${tag}" returned ${posts.length} posts`);
+
         for (const post of posts) {
           results.push(normalizePost(post, tag));
         }
       } catch (err) {
-        // tag feed may not exist for every tag — ignore
+        if (DEBUG) console.warn(`[DEBUG] Tag feed failed for "${tag}":`, err.message);
       }
     }
   }
