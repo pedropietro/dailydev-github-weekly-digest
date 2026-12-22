@@ -1,0 +1,33 @@
+# Example configuration — copy to .dailydev-digest.yml in your repository root
+
+enabled: true
+
+schedule:
+  day: monday          # monday, tuesday, ... or "daily"
+  hour: 9              # UTC
+  timezone: America/Sao_Paulo
+
+discussion:
+  category: Weekly     # exact name of the Discussion category
+  title_prefix: "Weekly Stack Digest"
+  pin: false
+  update_existing: true
+
+content:
+  max_posts: 10
+  categories:
+    - Breaking Changes & Migrations
+    - Security
+    - Performance
+    - Developer Experience
+  min_upvotes: 5
+  lookback_days: 7
+
+mentions:
+  maintainers: false
+  teams: []
+
+filters:
+  ignore_dev_dependencies: true
+  extra_tags: []
+  exclude_tags: ["job", "career"]
