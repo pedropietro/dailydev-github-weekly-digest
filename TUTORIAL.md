@@ -4,17 +4,15 @@ This guide shows how to install and use the **Weekly Stack Digest** for daily.de
 
 ## What it does
 
-The tool reads your repository’s dependency files, finds relevant posts from daily.dev from the last week, and generates a markdown digest grouped by category (Breaking Changes, Security, Performance, etc.).
+The tool reads your repository’s dependency files, finds relevant posts from daily.dev from the last week, and generates a markdown digest grouped by category. It can also publish the digest as a GitHub Discussion.
 
 ## Prerequisites
 
 - Node.js 18 or higher
 - A daily.dev personal access token
-- (Optional) GitHub token if you want to publish Discussions automatically later
+- A GitHub repository with Discussions enabled
 
-## 1. Installation
-
-### Option A — Clone the repository
+## 1. Local installation
 
 ```bash
 git clone https://github.com/pedropietro/dailydev-github-weekly-digest.git
@@ -22,92 +20,79 @@ cd dailydev-github-weekly-digest
 npm install
 ```
 
-### Option B — Use as a local tool
-
-After cloning and installing, you can run it from any repository:
-
-```bash
-node /path/to/dailydev-github-weekly-digest/src/index.js
-```
-
-## 2. Get a daily.dev token
-
-1. Go to [daily.dev](https://daily.dev) and sign in.
-2. Open Settings → API / Personal Access Tokens (or follow the Public API docs).
-3. Create a token and copy it.
-
-## 3. Basic usage
-
 ```bash
 export DAILYDEV_TOKEN=your_token_here
 npm run digest
 ```
 
-Or directly:
+## 2. Recommended: GitHub Action in the target repository
 
-```bash
-DAILYDEV_TOKEN=your_token_here node src/index.js
+The workflow must live **in the repository where the Discussion should appear** (the default `GITHUB_TOKEN` cannot create Discussions in other repositories).
+
+### Steps
+
+1. Enable Discussions on the target repository and create at least one category (e.g. General).
+2. Add the repository secret `DAILYDEV_TOKEN`.
+3. Create `.github/workflows/weekly-digest.yml` with the following content:
+
+```yaml
+name: Weekly Stack Digest
+
+on:
+  schedule:
+    - cron: '0 12 * * 1'  # Every Monday at 12:00 UTC
+  workflow_dispatch:
+
+jobs:
+  digest:
+    runs-on: ubuntu-latest
+    permissions:
+      discussions: write
+      contents: read
+
+    steps:
+      - name: Checkout this repository (stack source)
+        uses: actions/checkout@v4
+        with:
+          path: target-repo
+
+      - name: Checkout digest tool
+        uses: actions/checkout@v4
+        with:
+          repository: pedropietro/dailydev-github-weekly-digest
+          path: digest-tool
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install dependencies
+        working-directory: digest-tool
+        run: npm install
+
+      - name: Generate and publish digest
+        working-directory: digest-tool
+        env:
+          DAILYDEV_TOKEN: ${{ secrets.DAILYDEV_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO_ROOT: ${{ github.workspace }}/target-repo
+          REPO_OWNER: ${{ github.repository_owner }}
+          REPO_NAME: ${{ github.event.repository.name }}
+        run: node src/index.js
 ```
 
-The script will:
-1. Detect technologies from `package.json`, `go.mod`, `Cargo.toml`, etc.
-2. Fetch matching posts from daily.dev
-3. Print a ready-to-use markdown digest to the terminal
+4. Trigger the workflow manually from the Actions tab to test.
 
-## 4. Configuration (optional)
+## 3. Configuration (optional)
 
-Copy the example config:
-
-```bash
-cp .dailydev-digest.yml.example .dailydev-digest.yml
-```
-
-Edit `.dailydev-digest.yml` to change:
-- Number of posts
-- Lookback days
-- Categories
-- Minimum upvotes
-
-## 5. Using with a coding agent (Claude Code, Cursor, Codex, etc.)
-
-1. Point your agent to the `SKILL.md` file in this repository.
-2. Or install it via the daily.dev community marketplace (once submitted).
-3. Ask the agent: “Generate this week’s stack digest”.
-
-## 6. GitHub Action (scheduled)
-
-The repository includes a workflow skeleton at `.github/workflows/weekly-digest.yml`.
-
-To enable it:
-1. Add a repository secret named `DAILYDEV_TOKEN`.
-2. Adjust the cron schedule if needed.
-3. Complete the TODO in the workflow to call the script.
-
-## Example output
-
-```markdown
-# Weekly Stack Digest – Week of 22/12
-
-Automatic digest based on this repository’s dependencies and the most relevant posts from daily.dev.
-
-## Breaking Changes & Migrations
-- [Post title](https://daily.dev/posts/...) — short summary · ↑ 42 · 💬 15
-
-## Security
-- ...
-```
+Copy `.dailydev-digest.yml.example` to `.dailydev-digest.yml` in the target repository to customize number of posts, lookback days, categories, etc.
 
 ## Troubleshooting
 
-- **No tags detected**: Make sure you run the command inside a repository that has dependency files.
-- **API errors**: Confirm your `DAILYDEV_TOKEN` is valid and has the necessary permissions.
-- **Empty digest**: Try increasing `lookback_days` in the config.
-
-## Next steps
-
-- Submit the plugin to the daily.dev marketplace using the `SKILL.md`.
-- Extend `src/fetch-posts.js` with the exact daily.dev API endpoints.
-- Add automatic posting to GitHub Discussions.
+- **No Discussion category found**: Enable Discussions and create a category.
+- **Permission errors**: Make sure the workflow runs in the same repository where the Discussion is created.
+- **Empty digest**: Check that dependency files exist and the `DAILYDEV_TOKEN` is valid.
 
 ---
 
