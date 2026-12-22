@@ -16,15 +16,28 @@ Generates a weekly digest of the most relevant daily.dev posts aligned with your
 - `SKILL.pt-BR.md` — Portuguese version of the agent skill
 - `.dailydev-digest.yml.example` — Example configuration file
 - `.github/workflows/weekly-digest.yml` — GitHub Action skeleton for scheduled runs
+- `src/` — Node.js implementation
+  - `src/index.js` — CLI entry point
+  - `src/extract-stack.js` — Detects tech stack from manifests
+  - `src/fetch-posts.js` — Queries daily.dev API
+  - `src/generate-digest.js` — Builds the markdown digest
 - `LICENSE` — MIT License
 
-## Usage
-1. Copy `.dailydev-digest.yml.example` to `.dailydev-digest.yml` and adjust as needed.
-2. Use the `SKILL.md` with your coding agent, or set up the GitHub Action with a `DAILYDEV_TOKEN` secret.
-3. The agent / workflow will read your dependencies, query daily.dev, and post the digest.
+## Usage (Node.js)
+
+```bash
+npm install
+export DAILYDEV_TOKEN=your_token_here
+npm run digest
+```
+
+The script prints the generated digest to stdout. Posting to GitHub Discussions is planned.
+
+## Usage (Agent)
+Use the `SKILL.md` with your coding agent (Claude Code, Codex, Cursor, etc.).
 
 ## Status
-Early stage. The agent skill is ready for submission to the daily.dev plugin marketplace. Implementation of the full automation is in progress.
+Early stage. The agent skill is ready for submission to the daily.dev plugin marketplace. The Node.js scripts provide a working foundation (API endpoints may need adjustment against the latest daily.dev Public API).
 
 ## License
 MIT
