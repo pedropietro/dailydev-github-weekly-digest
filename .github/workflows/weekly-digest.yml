@@ -35,10 +35,8 @@ jobs:
           DAILYDEV_TOKEN: ${{ secrets.DAILYDEV_TOKEN }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           REPO_ROOT: ${{ github.workspace }}/target-repo
-          # Publish Discussion in this repo (plugin) for now
-          # because quarkus-ipfs does not have Discussions enabled yet
           REPO_OWNER: pedropietro
-          REPO_NAME: dailydev-github-weekly-digest
+          REPO_NAME: galeria-perpetua-quarkus-ipfs
           DEBUG: '1'
         run: |
           node src/index.js | tee digest.md
