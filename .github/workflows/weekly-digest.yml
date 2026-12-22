@@ -1,0 +1,26 @@
+name: Weekly Stack Digest
+
+on:
+  schedule:
+    - cron: '0 12 * * 1'  # Every Monday at 12:00 UTC
+  workflow_dispatch:      # Allow manual runs
+
+jobs:
+  digest:
+    runs-on: ubuntu-latest
+    permissions:
+      discussions: write
+      contents: read
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Generate and publish digest
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          DAILYDEV_TOKEN: ${{ secrets.DAILYDEV_TOKEN }}
+        run: |
+          echo "TODO: Implement digest generation"
+          echo "This workflow will call the agent or a script that follows SKILL.md"
+          # Future: npx or node script that reads manifests, calls daily.dev API, and posts Discussion
